@@ -10,6 +10,11 @@
 #include "mods/hl2dm/bot_hl2dm.h"
 #include "mods/hl2dm/mod_hl2dm.h"
 
+#ifndef BOTRIX_SOURCE_ENGINE_2006
+    #include "PlayerState.h"
+    #include "bitbuf.h"
+#endif
+
 
 #ifdef _WIN32
     #pragma warning(disable:4706) // Assignment in expression.
@@ -75,6 +80,50 @@ void CBot_HL2DM::Respawned()
     m_bNeedTaskCheck = true;
     m_bChasing = false;
 }
+
+
+#ifndef BOTRIX_SOURCE_ENGINE_2006
+//----------------------------------------------------------------------------------------------------------------
+void CBot_HL2DM::RunPlayerMove()
+{
+    const CGlobalVars* pGlobals = CBotrixPlugin::pPlayerInfoManager->GetGlobalVars();
+    if ( pGlobals->frametime <= 0.0f )
+        return;
+
+    // Queue a user command so the server updates the player's VPhysics hull after moving it.
+    // IBotController::RunPlayerMove runs the move without that physics update.
+    unsigned int buffer[12] = {};
+    bf_write writer( buffer, sizeof(buffer) );
+    writer.WriteOneBit(1);
+    writer.WriteUBitLong(pGlobals->tickcount, 32); // Command number.
+    writer.WriteOneBit(1);
+    writer.WriteUBitLong(pGlobals->tickcount, 32);
+
+    // Encode the fields Botrix uses as a delta from an empty Source user command.
+    const float aMovement[] = { m_cCmd.viewangles.x, m_cCmd.viewangles.y, m_cCmd.viewangles.z,
+                                m_cCmd.forwardmove, m_cCmd.sidemove, m_cCmd.upmove };
+    for ( float value : aMovement )
+    {
+        writer.WriteOneBit(value != 0.0f);
+        if ( value != 0.0f )
+            writer.WriteFloat(value);
+    }
+    writer.WriteOneBit(1);
+    writer.WriteUBitLong(m_cCmd.buttons, 32);
+    writer.WriteOneBit(1);
+    writer.WriteUBitLong(m_cCmd.impulse, 8);
+    writer.WriteUBitLong(0, 4); // No weapon selection, mouse deltas, or ground contacts.
+
+    // Fake clients have no view-angle update packet to consume the spawn angle override.
+    IServerGameClients* pGameClients = CBotrixPlugin::pServerGameClients;
+    CPlayerState* pPlayerState = pGameClients->GetPlayerState(m_pEdict);
+    if ( pPlayerState )
+        pPlayerState->fixangle = FIXANGLE_NONE;
+
+    bf_read reader( buffer, sizeof(buffer), writer.GetNumBitsWritten() );
+    pGameClients->ProcessUsercmds(m_pEdict, &reader, 1, 1, 0, false, false);
+}
+#endif
 
 
 //----------------------------------------------------------------------------------------------------------------

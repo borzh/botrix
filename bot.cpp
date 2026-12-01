@@ -594,16 +594,23 @@ void CBot::PreThink()
         }
     }
 
-    m_pController->RunPlayerMove(&m_cCmd);
-#ifdef BOTRIX_SOURCE_ENGINE_2006
-    m_pController->PostClientMessagesSent();
-#endif
+    RunPlayerMove();
 
     m_fPrevThinkTime = CBotrixPlugin::fTime;
 
     // Bot created for testing and couldn't find path or reached destination and finished using health/armor machine.
     if ( m_bTest && ( /*m_bMoveFailure || */( !m_bNeedMove && !m_bUsingButton  && !m_bUsingHealthMachine  && !m_bUsingArmorMachine ) ) )
         CPlayers::KickBot(this);
+}
+
+
+//----------------------------------------------------------------------------------------------------------------
+void CBot::RunPlayerMove()
+{
+    m_pController->RunPlayerMove(&m_cCmd);
+#ifdef BOTRIX_SOURCE_ENGINE_2006
+    m_pController->PostClientMessagesSent();
+#endif
 }
 
 

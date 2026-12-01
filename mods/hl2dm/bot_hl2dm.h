@@ -58,6 +58,10 @@ public:
 
 
 protected:
+#ifndef BOTRIX_SOURCE_ENGINE_2006
+    void RunPlayerMove() override;
+#endif
+
     /// Inherited from CBot. Will check if arrived at m_iTaskDestination and invalidates current task.
     virtual bool DoWaypointAction();
 

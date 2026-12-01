@@ -178,6 +178,9 @@ protected: // Mod dependend protected functions.
     // Called each frame. Set move and look variables. You can also set shooting/crouching/jumping buttons in m_cCmd.buttons.
     virtual void Think() = 0;
 
+    /// Submit the command built for this frame.
+    virtual void RunPlayerMove();
+
     // This function get's called when next waypoint in path becomes closer than current one. By default sets new
     // look forward to next waypoint in path (after current one).
     virtual void CurrentWaypointJustChanged();
